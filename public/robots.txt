@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://semplodesign.com/sitemap.xml

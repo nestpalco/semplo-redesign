@@ -1,0 +1,28 @@
+<!-- scroll progress -->
+<div class="progress" aria-hidden="true"><span class="progress__bar"></span></div>
+
+<!-- custom cursor -->
+<div class="cursor" aria-hidden="true">
+  <span class="cursor__dot"></span>
+  <span class="cursor__ring"></span>
+</div>
+
+<!-- ░░ NAV (shared — partials/nav.html) ░░ -->
+<header class="nav" id="nav">
+  <a href="/" class="nav__brand" data-cursor>
+    <span class="nav__mark">●</span> Semplo<span class="nav__tld">.design</span>
+  </a>
+  <nav class="nav__links" aria-label="Основна навигация">
+    <a href="/#about"     data-nav="studio"   data-cursor data-en="Studio">Студио</a>
+    <a href="/projects/"  data-nav="projects" data-cursor data-en="Projects">Проекти</a>
+    <a href="/process/"   data-nav="process"  data-cursor data-en="Process">Процес</a>
+    <a href="/contact/"   data-nav="contact"  data-cursor data-en="Contact">Контакти</a>
+  </nav>
+  <div class="nav__right">
+    <button class="lang" id="lang" type="button" data-cursor aria-label="БГ / EN — смяна на език / switch language">
+      <span class="lang__opt is-active" data-lang="bg">БГ</span>
+      <span class="lang__sep">/</span>
+      <span class="lang__opt" data-lang="en">EN</span>
+    </button>
+  </div>
+</header>

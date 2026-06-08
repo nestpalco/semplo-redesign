@@ -1,0 +1,745 @@
+/* ============================================================
+   SEMPLO DESIGN — Architectural Monochrome
+   Black · White · Concrete + a single accent (signal orange)
+   ============================================================ */
+
+:root {
+  /* palette */
+  --ink:        #0a0a0a;
+  --ink-soft:   #1c1c1b;
+  --paper:      #f3f1ec;
+  --paper-pure: #faf9f6;
+  --concrete:   #c7c5c0;
+  --concrete-2: #9d9b96;
+  --line:       rgba(10, 10, 10, 0.14);
+  --line-strong:rgba(10, 10, 10, 0.28);
+  /* ── ACCENT — context-scoped gold (locked in) ────────────────────────
+     Gold reads ~3:1 on the light greige but ~7.7:1 on the dark sections,
+     so light and dark use DIFFERENT values (set on dark wrappers further
+     down — search "Dark-section accent"). Tweak the two hexes to adjust:
+       • light-section accent → edit --accent-light (keep ≥3:1 on #f3f1ec)
+       • dark-section accent  → edit --accent-gold (also drives the 3D
+         edges via --accent-edge; point --accent-edge elsewhere to split)
+     Revert to orange: set --accent + the dark override to var(--accent-orange). */
+  --accent-orange: #ff3d14;       /* signal orange (kept for easy revert) */
+  --accent-gold:   #c8a04e;       /* brass gold — DARK sections + 3D wireframe edges (~7.7:1 on ink) */
+  --accent-light:  #a6760a;       /* deep gold — LIGHT sections, AA-large ~3:1 on paper */
+
+  --accent:      var(--accent-light); /* default = LIGHT-section typography + UI */
+  --accent-edge: var(--accent-gold);  /* 3D scene only (edges + accent book), read by hero3d.js */
+
+  --blueprint:  #0d2b5e;          /* drafting blue  */
+  --blueprint-ink: #aec4f0;
+  --bp-ink-rgb: 174 196 240;      /* blueprint line tint (R G B) */
+
+  /* 3D hero scene palette (read by src/hero3d.js — must be literal hex).
+     Override these under a future [data-theme] to re-skin the scene. */
+  --scene-void:     #f3f1ec;      /* background / soft void (= paper) */
+  --scene-floor:    #e8e2d6;      /* ground plane */
+  --scene-volume:   #e3dccc;      /* primary furniture volumes */
+  --scene-volume-2: #d3cab6;      /* rug / table (slightly deeper) */
+  /* the scene's accent follows the A/B switch — hero3d.js resolves
+     var(--accent) at runtime, so no separate literal is needed here. */
+
+  /* type */
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body:    "Inter", system-ui, sans-serif;
+
+  --fs-eyebrow: clamp(0.7rem, 0.64rem + 0.3vw, 0.82rem);
+  --fs-body:    clamp(1rem, 0.94rem + 0.3vw, 1.18rem);
+  --fs-lead:    clamp(1.05rem, 0.95rem + 0.6vw, 1.4rem);
+  --fs-h2:      clamp(2.2rem, 1.3rem + 4.2vw, 5.2rem);
+  --fs-h3:      clamp(1.4rem, 1.1rem + 1.4vw, 2.1rem);
+  /* height-aware so 3 lines always clear the fold (1080 & 768).
+     Dialled ~17% smaller than before so the 3D room (the focal point)
+     reads clearly beside the headline (was max 8.5rem / 9.5vw / 15.5vh). */
+  --fs-hero:    clamp(2.2rem, min(8.2vw, 13.5vh), 7rem);
+  --fs-giant:   clamp(3rem, 1rem + 10vw, 11rem);
+
+  /* layout */
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 5rem);
+  --maxw: 1680px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark-section accent: on the ink-black sections gold reads ~7.7:1, so swap
+   the typography/UI accent from the light deep-gold to the richer brass.
+   These are the wrappers with a dark (var(--ink) / #161615) background. */
+.work, .contact, .footer, .page-cta, .proj-card { --accent: var(--accent-gold); }
+
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--body);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 0.92; letter-spacing: -0.02em; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+::selection { background: var(--accent); color: var(--paper-pure); }
+
+/* ---------- scroll progress ---------- */
+.progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 200;
+  background: transparent; pointer-events: none;
+}
+.progress__bar {
+  display: block; height: 100%; width: 100%;
+  background: var(--accent);
+  transform: scaleX(0); transform-origin: 0 50%;
+}
+
+/* ---------- custom cursor ---------- */
+.cursor { position: fixed; top: 0; left: 0; z-index: 300; pointer-events: none; mix-blend-mode: difference; }
+.cursor__dot, .cursor__ring {
+  position: absolute; top: 0; left: 0; border-radius: 50%;
+  transform: translate(-50%, -50%); will-change: transform, width, height;
+}
+.cursor__dot  { width: 7px; height: 7px; background: #fff; }
+.cursor__ring {
+  width: 38px; height: 38px; border: 1px solid #fff;
+  transition: width .3s var(--ease), height .3s var(--ease), opacity .3s var(--ease), background .3s var(--ease);
+}
+body.cursor-hover .cursor__ring { width: 74px; height: 74px; background: rgba(255,255,255,0.08); }
+body.cursor-down  .cursor__ring { width: 28px; height: 28px; }
+.cursor__label {
+  position: absolute; top: 0; left: 0; transform: translate(-50%, -50%);
+  font-family: var(--display); font-weight: 600; font-size: 0.7rem; color: #fff;
+  text-transform: uppercase; letter-spacing: 0.05em; opacity: 0; transition: opacity .25s;
+}
+body.cursor-text .cursor__label { opacity: 1; }
+body.cursor-text .cursor__dot { opacity: 0; }
+.cursor.is-hidden { opacity: 0; }
+@media (hover: none) { .cursor { display: none; } }
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: clamp(1rem, 0.6rem + 1vw, 1.6rem) var(--gutter);
+  mix-blend-mode: difference; color: #fff;
+}
+.nav__brand { font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+.nav__mark { color: var(--accent); font-size: 0.7em; vertical-align: middle; }
+.nav__tld { opacity: 0.5; font-weight: 500; }
+.nav__links { display: flex; gap: clamp(1rem, 0.5rem + 1.5vw, 2.5rem); }
+.nav__links a {
+  font-family: var(--display); font-weight: 500; font-size: 0.9rem; position: relative;
+}
+.nav__links a::after {
+  content: ""; position: absolute; left: 0; bottom: -4px; height: 1px; width: 100%;
+  background: currentColor; transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform .4s var(--ease);
+}
+.nav__links a:hover::after { transform: scaleX(1); }
+.nav__right { display: flex; align-items: center; gap: clamp(0.8rem, 1.4vw, 1.6rem); }
+.lang { display: flex; gap: 0.3rem; font-family: var(--display); font-weight: 600; font-size: 0.85rem; }
+.lang__opt { opacity: 0.4; transition: opacity .3s; }
+.lang__opt.is-active { opacity: 1; }
+.lang__sep { opacity: 0.4; }
+
+@media (max-width: 680px) { .nav__links { display: none; } }
+
+/* shared section label */
+.section-label {
+  font-family: var(--display); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.16em; font-size: var(--fs-eyebrow); color: var(--concrete-2);
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  position: relative; min-height: 100svh;
+  padding: clamp(5rem, 3.5rem + 5vw, 7.5rem) var(--gutter) clamp(1.4rem, 1rem + 2vw, 2.4rem);
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: var(--paper); overflow: hidden;
+}
+.hero__stage {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+}
+.hero__grid {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: clamp(60px, 8vw, 120px) clamp(60px, 8vw, 120px);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 35%, transparent 100%);
+          mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, #000 35%, transparent 100%);
+  opacity: 0.7;
+}
+.hero__eyebrow {
+  position: relative; z-index: 2; font-family: var(--display); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.18em; font-size: var(--fs-eyebrow);
+  color: var(--ink-soft);
+}
+.hero__title {
+  /* Anchored lower-LEFT (align-self start + justify-content flex-end) so the
+     assembly owns the open centre + right of the frame. NO width cap: with
+     align-self:flex-start the box shrinks to its widest line, so the longest
+     word ("ПРОСТРАНСТВА") sets the width and can never be clipped by the
+     container. Overflow-safe sizing lives in --fs-hero (scales down on narrow
+     viewports). Each Cyrillic/Latin word is its own .line, so breaks are
+     intentional and the longest BG word drives the layout. */
+  position: relative; z-index: 2; flex: 1;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  align-self: flex-start; max-width: 100%;
+  font-size: var(--fs-hero); font-weight: 900; letter-spacing: -0.035em;
+  text-transform: uppercase; margin: clamp(0.5rem, 1.5vh, 1.4rem) 0;
+}
+/* overflow:hidden powers the line-reveal; white-space:nowrap keeps each
+   headline word intact so it sets the box width rather than wrapping.
+   padding-right gives the final glyph's ink (right side-bearing) room inside
+   the clip box, so bold Cyrillic like the "А" of ПРОСТРАНСТВА can never be
+   shaved by sub-pixel rounding of the shrink-to-fit container. */
+.hero__title .line { display: block; overflow: hidden; white-space: nowrap; padding-right: 0.12em; }
+.hero__title .line__inner { display: block; }
+.hero__title .line--accent .line__inner { color: var(--accent); }
+.hero__foot {
+  position: relative; z-index: 2;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 1.5rem clamp(2rem, 5vw, 6rem);
+}
+.hero__lead { max-width: 46ch; font-size: var(--fs-lead); color: var(--ink-soft); }
+.hero__scroll {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 0.7rem;
+  margin-top: clamp(0.8rem, 2vh, 1.6rem);
+  font-family: var(--display); text-transform: uppercase; letter-spacing: 0.2em;
+  font-size: 0.7rem; color: var(--concrete-2);
+}
+.hero__scroll-line { width: 60px; height: 1px; background: var(--ink); transform-origin: 0 50%; animation: scrollLine 2.4s var(--ease) infinite; }
+@keyframes scrollLine { 0%,100% { transform: scaleX(0.3); opacity:.4 } 50% { transform: scaleX(1); opacity:1 } }
+
+/* buttons */
+.btn {
+  --pad: clamp(0.9rem, 0.7rem + 0.5vw, 1.1rem);
+  display: inline-flex; align-items: center; gap: 0.7rem;
+  padding: var(--pad) calc(var(--pad) * 1.6);
+  background: var(--ink); color: var(--paper-pure);
+  font-family: var(--display); font-weight: 600; font-size: 0.95rem;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  border-radius: 999px; position: relative; overflow: hidden;
+  transition: color .4s var(--ease);
+}
+.btn svg { transition: transform .4s var(--ease); }
+.btn::before {
+  content: ""; position: absolute; inset: 0; background: var(--accent);
+  transform: translateY(101%); transition: transform .45s var(--ease); z-index: -1;
+}
+.btn span, .btn svg { position: relative; z-index: 1; }
+.btn:hover::before { transform: translateY(0); }
+.btn:hover svg { transform: translateX(5px); }
+.btn--ghost {
+  background: transparent; color: var(--ink); border: 1px solid var(--line-strong);
+  padding: 0.7rem 1.4rem;
+}
+.btn--ghost::before { background: var(--ink); }
+.btn--ghost:hover { color: var(--paper-pure); }
+
+/* ============================================================
+   ABOUT
+   ============================================================ */
+.about {
+  padding: clamp(5rem, 4rem + 6vw, 11rem) var(--gutter);
+  background: var(--paper-pure);
+  border-top: 1px solid var(--line);
+}
+.about__inner {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(2rem, 4vw, 6rem);
+  align-items: end; margin: clamp(2rem, 4vw, 4rem) 0 clamp(3rem, 6vw, 6rem);
+}
+.about__statement { font-size: var(--fs-h2); font-weight: 800; }
+.about__statement .reveal-line { display: block; }
+.about__statement .reveal-line:last-child { color: var(--concrete-2); }
+.about__body { display: flex; flex-direction: column; gap: 1.2rem; max-width: 50ch; }
+.about__body p { color: var(--ink-soft); }
+
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  /* breathing room above the numbers band (~1.5–2× the old gap). Collapses
+     with .about__inner's bottom margin, so the larger value wins. */
+  margin-top: clamp(5rem, 2rem + 7vw, 11rem);
+  border-top: 1px solid var(--line-strong);
+}
+.stat {
+  padding: clamp(1.4rem, 2vw, 2.4rem) clamp(0.5rem, 1vw, 1rem);
+  border-right: 1px solid var(--line); text-align: center;
+}
+.stat:last-child { border-right: none; }
+.stat__num {
+  display: block; font-family: var(--display); font-weight: 900;
+  font-size: clamp(2.6rem, 1.5rem + 4vw, 5rem); line-height: 1; letter-spacing: -0.04em;
+  transition: color .3s ease; /* reduced-motion → instant via global override */
+}
+.stat__label { display: block; margin-top: 0.6rem; font-size: 0.85rem; color: #6a6860; text-transform: uppercase; letter-spacing: 0.06em; } /* ≥4.5:1 on paper-pure (was --concrete-2, failed AA) */
+/* Hover (desktop pointers only): the whole cell is the target — the number
+   golds whether you hover the number or its label — plus a tiny lift. Uses
+   the light-section accent (#a6760a) for AA contrast on the light bg. */
+@media (hover: hover) {
+  .stat { transition: transform .3s var(--ease); }
+  .stat:hover { transform: translateY(-4px); }
+  .stat:hover .stat__num { color: var(--accent-light); }
+}
+@media (max-width: 860px) {
+  .about__inner { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat:nth-child(2) { border-right: none; }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+
+/* ============================================================
+   PROJECTS — horizontal pinned gallery
+   ============================================================ */
+.work { background: var(--ink); color: var(--paper); }
+.work__head {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  padding: clamp(4rem, 3rem + 4vw, 7rem) var(--gutter) clamp(2rem, 3vw, 3rem);
+}
+.work .section-label { color: var(--concrete-2); }
+.work__hint { font-family: var(--display); font-weight: 500; color: var(--concrete-2); font-size: 0.95rem; }
+.work__viewport { overflow: hidden; }
+.work__track {
+  display: flex; gap: clamp(1.5rem, 3vw, 3rem);
+  padding: 0 var(--gutter) clamp(4rem, 5vw, 7rem);
+  width: max-content;
+}
+.card { flex: 0 0 auto; width: clamp(280px, 60vw, 540px); }
+.card__media {
+  aspect-ratio: 4 / 5; width: 100%; position: relative; overflow: hidden;
+  background: #161615; border: 1px solid rgba(255,255,255,0.08);
+}
+/* <picture> wrappers shouldn't form a box — let the absolutely
+   positioned <img> inside lay out against .card__media / .reveal */
+.card__media picture, .reveal__finished picture { display: contents; }
+/* real photo, injected from src/data.js; CSS gradients below remain as
+   a loading placeholder behind it */
+.card__media-img {
+  position: absolute; inset: 0; z-index: 0; display: block;
+  width: 100%; height: 100%; object-fit: cover;
+}
+.card__media::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.5));
+  opacity: 0; transition: opacity .5s var(--ease);
+}
+.card:hover .card__media::after { opacity: 1; }
+/* placeholder "renderings": layered geometry per card (loading state) */
+.card__media--1 { background:
+  radial-gradient(120% 80% at 80% 10%, #2a2a28, #0e0e0d),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 2px, transparent 2px 46px); }
+.card__media--2 { background:
+  conic-gradient(from 210deg at 30% 40%, #232321, #101010, #2c2c29, #131312),
+  repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 38px); }
+.card__media--3 { background:
+  linear-gradient(115deg, #2e2e2b 0%, #121211 60%),
+  repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 1px, transparent 1px 28px); }
+.card__media--4 { background:
+  radial-gradient(80% 120% at 20% 90%, #33322f, #0d0d0c),
+  repeating-linear-gradient(45deg, rgba(255,61,20,.10) 0 2px, transparent 2px 30px); }
+.card__media--5 { background:
+  linear-gradient(180deg, #2b2a27, #0f0f0e),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 22px); }
+.card__media::before {
+  content: ""; position: absolute; inset: 14% 14% auto 14%; height: 0; z-index: 2;
+  border-top: 1px solid rgba(255,255,255,0.18);
+}
+.card__meta { display: flex; flex-direction: column; gap: 0.35rem; padding-top: 1.1rem; position: relative; }
+.card__idx { font-family: var(--display); font-weight: 600; font-size: 0.8rem; color: var(--accent); letter-spacing: 0.1em; }
+.card__title { font-size: var(--fs-h3); font-weight: 800; }
+.card__tag { color: var(--concrete-2); font-size: 0.9rem; }
+.card__title { transition: transform .4s var(--ease); }
+.card:hover .card__title { transform: translateX(8px); }
+
+.card--cta {
+  display: flex; align-items: center; justify-content: center;
+  width: clamp(280px, 45vw, 440px);
+  border: 1px dashed rgba(255,255,255,0.25);
+}
+.card--cta .card__meta { align-items: flex-start; padding: 2rem; gap: 1.3rem; }
+.card--cta .btn--ghost { color: var(--paper); border-color: rgba(255,255,255,0.4); }
+.card--cta .btn--ghost::before { background: var(--accent); }
+.card--cta .btn--ghost:hover { color: var(--paper-pure); border-color: var(--accent); }
+
+/* ============================================================
+   PROCESS / SERVICES + signature reveal
+   ============================================================ */
+.process {
+  padding: clamp(5rem, 4rem + 6vw, 11rem) var(--gutter);
+  background: var(--paper);
+}
+.process__head {
+  display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(1.5rem, 3vw, 4rem);
+  align-items: end; margin: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(2.5rem, 4vw, 4rem);
+}
+.process__title { font-size: var(--fs-h2); }
+.process__title .reveal-line { display: block; }
+.process__title .reveal-line:last-child { color: var(--accent); }
+.process__intro { color: var(--ink-soft); max-width: 44ch; font-size: var(--fs-lead); }
+@media (max-width: 860px) { .process__head { grid-template-columns: 1fr; } }
+
+/* --- the signature interactive reveal --- */
+.reveal {
+  position: relative; width: 100%; aspect-ratio: 16 / 8;
+  margin-bottom: clamp(3rem, 6vw, 6rem); overflow: hidden;
+  border: 1px solid var(--line-strong); cursor: none;
+  --mx: 50%; --my: 50%; --r: 150px;
+}
+.reveal__layer { position: absolute; inset: 0; display: grid; place-items: end start; padding: clamp(1rem,2vw,2rem); }
+.reveal__badge {
+  font-family: var(--display); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.12em; font-size: 0.78rem; padding: 0.4rem 0.8rem;
+}
+/* finished room (revealed under the blueprint).
+   z-index makes this a stacking context so the photo inside stays
+   contained BELOW the blueprint layer (z-index:2) above it. */
+.reveal__finished {
+  z-index: 1;
+  background:
+    radial-gradient(90% 120% at 75% 15%, #b6a994 0%, #6f6453 55%, #2e2a23 100%),
+    linear-gradient(180deg, rgba(255,255,255,.08), transparent 30%);
+}
+.reveal__finished::before {
+  /* simple "room" geometry: floor + window light */
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.25) 0 32%, transparent 32% 34%, rgba(255,255,255,.10) 34% 60%, transparent 60%),
+    linear-gradient(0deg, rgba(0,0,0,.45) 0 22%, transparent 22%);
+  mix-blend-mode: multiply;
+}
+/* real finished-room photo, injected from src/data.js, sits above the
+   CSS room-geometry placeholder (::before) and beneath the blueprint layer */
+.reveal__photo {
+  position: absolute; inset: 0; z-index: 1; display: block;
+  width: 100%; height: 100%; object-fit: cover;
+}
+.reveal__finished .reveal__badge { position: relative; z-index: 2; background: var(--accent); color: var(--paper-pure); }
+
+/* blueprint (on top, masked away near cursor) */
+.reveal__blueprint {
+  z-index: 2;
+  background: var(--blueprint);
+  background-image:
+    linear-gradient(rgb(var(--bp-ink-rgb) / .30) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink-rgb) / .30) 1px, transparent 1px),
+    linear-gradient(rgb(var(--bp-ink-rgb) / .12) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--bp-ink-rgb) / .12) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  color: var(--blueprint-ink);
+  -webkit-mask-image: radial-gradient(circle var(--r) at var(--mx) var(--my), transparent 0 98%, #000 99%);
+          mask-image: radial-gradient(circle var(--r) at var(--mx) var(--my), transparent 0 98%, #000 99%);
+}
+.reveal__blueprint::before {
+  /* drafting linework: a schematic room plan */
+  content: ""; position: absolute; inset: 12%;
+  border: 1.5px solid rgb(var(--bp-ink-rgb) / .7);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--bp-ink-rgb) / .2),
+    inset 38% 0 0 -1px rgb(var(--bp-ink-rgb) / .55),   /* vertical divider */
+    inset 0 -42% 0 -1px rgb(var(--bp-ink-rgb) / .55);  /* horizontal divider */
+}
+.reveal__blueprint::after {
+  content: ""; position: absolute; left: 12%; top: 12%;
+  width: 22%; height: 22%; border: 1.5px solid rgb(var(--bp-ink-rgb) / .7); border-radius: 50%;
+  transform: translate(40%, 120%);
+}
+.reveal__badge--bp { background: rgb(var(--bp-ink-rgb) / .16); color: var(--blueprint-ink); border: 1px solid rgb(var(--bp-ink-rgb) / .4); }
+
+/* the lens ring that follows the cursor over the reveal.
+   left/top use --mx/--my (% of the container, matching the mask's
+   `at var(--mx) var(--my)`); translate(-50%,-50%) centres the ring. */
+.reveal__lens {
+  position: absolute; left: var(--mx); top: var(--my); z-index: 3;
+  width: calc(var(--r) * 2); height: calc(var(--r) * 2);
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--accent); border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.reveal.is-active .reveal__lens { opacity: 1; }
+.reveal__hint {
+  position: absolute; top: 50%; left: 50%; z-index: 3; transform: translate(-50%,-50%);
+  font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em;
+  font-size: 0.85rem; color: var(--blueprint-ink); pointer-events: none;
+  transition: opacity .3s;
+}
+.reveal.is-active .reveal__hint { opacity: 0; }
+
+/* services */
+.services { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-strong); }
+.service {
+  /* comfortable left padding so the index/heading/text clear the column divider */
+  padding-block: clamp(1.6rem, 2.5vw, 2.6rem);
+  padding-inline: clamp(1.6rem, 1rem + 1.8vw, 2.8rem) clamp(1rem, 2vw, 2rem);
+  border-right: 1px solid var(--line); position: relative;
+}
+.service:last-child { border-right: none; }
+.service__num { font-family: var(--display); font-weight: 600; color: var(--accent-light); font-size: 0.85rem; letter-spacing: 0.08em; }
+.service__name { font-size: var(--fs-h3); margin: 0.8rem 0 0.7rem; }
+.service__desc { color: var(--ink-soft); font-size: 0.98rem; max-width: 34ch; }
+.service::after {
+  content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent);
+  transition: width .5s var(--ease);
+}
+.service:hover::after { width: 100%; }
+@media (max-width: 860px) { .services { grid-template-columns: 1fr; } .service { border-right: none; border-bottom: 1px solid var(--line); } }
+
+/* process steps */
+.steps {
+  display: flex; flex-wrap: wrap; gap: clamp(1rem, 3vw, 3rem);
+  margin-top: clamp(2.5rem, 4vw, 4rem); padding-top: clamp(1.5rem,3vw,2.5rem);
+  border-top: 1px solid var(--line);
+}
+.step { display: flex; align-items: baseline; gap: 0.6rem; }
+.step__no { font-family: var(--display); font-weight: 900; font-size: 1rem; color: var(--concrete-2); }
+.step__name { font-family: var(--display); font-weight: 600; font-size: clamp(1.1rem, 0.9rem + 1vw, 1.6rem); }
+
+/* ============================================================
+   CONTACT
+   ============================================================ */
+.contact {
+  position: relative; overflow: hidden;
+  padding: clamp(5rem, 4rem + 7vw, 12rem) var(--gutter);
+  background: var(--ink); color: var(--paper);
+  text-align: center;
+}
+.contact__grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: clamp(50px,7vw,100px) clamp(50px,7vw,100px);
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000, transparent 75%);
+          mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000, transparent 75%);
+}
+.contact .section-label { color: var(--concrete-2); position: relative; }
+.contact__title { font-size: var(--fs-giant); margin: clamp(1rem,2vw,1.5rem) 0 clamp(2rem,4vw,3rem); position: relative; }
+.contact__title .reveal-line { display: block; }
+.contact__title .reveal-line:last-child { color: var(--accent); }
+.contact__mail {
+  position: relative; display: inline-block;
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.2rem, 0.9rem + 1.8vw, 2.4rem); letter-spacing: -0.01em;
+  border-bottom: 2px solid rgba(255,255,255,0.25); padding-bottom: 0.2rem;
+  transition: border-color .4s var(--ease), color .4s var(--ease);
+}
+.contact__mail:hover { color: var(--accent); border-color: var(--accent); }
+.contact__row {
+  position: relative; margin-top: clamp(1.5rem,3vw,2.5rem);
+  display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; align-items: center;
+  color: var(--concrete-2); font-size: 0.98rem;
+}
+.contact__link:hover { color: var(--paper); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+  display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center;
+  padding: clamp(1.5rem,2vw,2.2rem) var(--gutter);
+  background: var(--ink); color: var(--concrete-2); border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.85rem; font-family: var(--display); font-weight: 500;
+}
+.footer__social { display: flex; gap: 1.2rem; }
+.footer__social a:hover { color: var(--paper); }
+.footer__nav { display: flex; gap: 1.2rem; }
+.footer__nav a:hover { color: var(--paper); }
+
+/* ============================================================
+   NAV ACTIVE STATE (per-page, via body[data-page])
+   ============================================================ */
+body[data-page="home"]     .nav__links [data-nav="studio"]::after,
+body[data-page="projects"] .nav__links [data-nav="projects"]::after,
+body[data-page="process"]  .nav__links [data-nav="process"]::after,
+body[data-page="contact"]  .nav__links [data-nav="contact"]::after { transform: scaleX(1); }
+
+/* ============================================================
+   HOME — extra cross-page links
+   ============================================================ */
+.work__all { font-family: var(--display); font-weight: 600; color: var(--concrete-2); font-size: 0.95rem; }
+.work__all:hover { color: var(--paper); }
+.process__more { display: inline-flex; margin-top: clamp(2rem, 4vw, 3rem); }
+.contact__cta { position: relative; margin-top: clamp(2rem, 4vw, 3rem); background: var(--paper-pure); color: var(--ink); }
+
+/* ============================================================
+   SUBPAGES — shared header + layout
+   ============================================================ */
+.page { min-height: 62vh; }
+.subhead {
+  padding: clamp(7rem, 5rem + 6vw, 10rem) var(--gutter) clamp(2rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--line);
+}
+.subhead__eyebrow {
+  font-family: var(--display); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.16em; font-size: var(--fs-eyebrow); color: var(--concrete-2);
+}
+.subhead__title {
+  font-size: var(--fs-h2); margin: clamp(0.8rem, 2vw, 1.4rem) 0 clamp(1rem, 2vw, 1.6rem);
+}
+.subhead__title .reveal-line { display: block; }
+.subhead__lead { max-width: 56ch; color: var(--ink-soft); font-size: var(--fs-lead); }
+.subhead--project { padding-top: clamp(1rem, 2vw, 1.6rem); border-bottom: none; }
+.page-back {
+  display: inline-block; padding: clamp(6.5rem, 5rem + 5vw, 9rem) var(--gutter) 0;
+  font-family: var(--display); font-weight: 600; font-size: 0.9rem; color: var(--concrete-2);
+}
+.page-back:hover { color: var(--accent); }
+
+/* ============================================================
+   PROJECTS INDEX — filters + grid
+   ============================================================ */
+.filter { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 0; }
+.filter__btn {
+  font-family: var(--display); font-weight: 600; font-size: 0.88rem;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0.55rem 1.1rem; border: 1px solid var(--line-strong); border-radius: 999px;
+  transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease);
+}
+.filter__btn:hover { border-color: var(--ink); }
+.filter__btn.is-active { background: var(--ink); color: var(--paper-pure); border-color: var(--ink); }
+
+.proj-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.2rem, 2.5vw, 2.4rem);
+  padding: clamp(2rem, 3vw, 3rem) var(--gutter) clamp(4rem, 6vw, 7rem);
+}
+@media (max-width: 900px) { .proj-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .proj-grid { grid-template-columns: 1fr; } }
+.proj-card.is-hidden { display: none; }
+.proj-card__media {
+  position: relative; overflow: hidden; aspect-ratio: 4 / 3;
+  background: #161615; border: 1px solid var(--line);
+}
+.proj-card__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.proj-card:hover .proj-card__img { transform: scale(1.05); }
+.proj-card picture { display: contents; }
+.proj-card__meta { padding-top: 0.9rem; }
+.proj-card__idx { font-family: var(--display); font-weight: 600; color: var(--accent); font-size: 0.8rem; letter-spacing: 0.1em; }
+.proj-card__title { font-size: var(--fs-h3); margin: 0.3rem 0 0.25rem; transition: color .3s; }
+.proj-card:hover .proj-card__title { color: var(--accent); }
+.proj-card__tag { color: var(--concrete-2); font-size: 0.92rem; }
+
+/* ============================================================
+   PROJECT DETAIL
+   ============================================================ */
+.phero { padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 0; }
+.phero picture { display: block; }
+.phero__img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border: 1px solid var(--line); background: #161615; }
+
+.facts {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--line); border: 1px solid var(--line);
+  margin: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 0;
+}
+.facts__row { background: var(--paper); padding: clamp(1rem, 2vw, 1.6rem); display: flex; flex-direction: column; gap: 0.4rem; }
+.facts dt { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; color: var(--concrete-2); }
+.facts dd { font-size: 1rem; }
+@media (max-width: 760px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+
+.pgal { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(1rem, 2vw, 1.6rem); padding: clamp(2rem, 4vw, 4rem) var(--gutter); }
+.pgal__item { margin: 0; overflow: hidden; }
+.pgal__item:first-child { grid-column: 1 / -1; }
+.pgal picture { display: block; }
+.pgal__img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; border: 1px solid var(--line); background: #161615; }
+.pgal__item:first-child .pgal__img { aspect-ratio: 16 / 9; }
+@media (max-width: 640px) { .pgal { grid-template-columns: 1fr; } }
+
+.pn { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line-strong); border-top: 1px solid var(--line-strong); }
+.pn__link { background: var(--paper); padding: clamp(1.6rem, 3vw, 2.6rem) var(--gutter); display: flex; flex-direction: column; gap: 0.3rem; transition: background .3s; }
+.pn__link:hover { background: var(--paper-pure); }
+.pn__next { text-align: right; align-items: flex-end; }
+.pn__dir { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--concrete-2); }
+.pn__name { font-family: var(--display); font-weight: 800; font-size: clamp(1.1rem, 0.9rem + 1vw, 1.6rem); transition: color .3s; }
+.pn__link:hover .pn__name { color: var(--accent); }
+
+/* ============================================================
+   PROCESS PAGE
+   ============================================================ */
+.psteps { padding: clamp(1rem, 2vw, 2rem) var(--gutter) clamp(2rem, 4vw, 4rem); }
+.pstep {
+  display: grid; grid-template-columns: auto 1fr; gap: clamp(1.2rem, 4vw, 4rem); align-items: start;
+  padding: clamp(2rem, 4vw, 3.5rem) 0; border-top: 1px solid var(--line);
+}
+.pstep:first-child { border-top: none; }
+.pstep__no { font-family: var(--display); font-weight: 900; font-size: clamp(2.5rem, 2rem + 4vw, 6rem); line-height: 0.8; color: var(--accent-light); letter-spacing: -0.04em; }
+.pstep__name { font-size: clamp(1.8rem, 1.2rem + 2.5vw, 3.2rem); margin-bottom: 0.6rem; }
+.pstep__text { max-width: 54ch; color: var(--ink-soft); font-size: var(--fs-lead); }
+@media (max-width: 640px) { .pstep { grid-template-columns: 1fr; gap: 0.4rem; } }
+
+.page-cta { text-align: center; padding: clamp(3.5rem, 5vw, 6.5rem) var(--gutter); background: var(--ink); color: var(--paper); }
+.page-cta__title { font-family: var(--display); font-weight: 800; font-size: var(--fs-h2); margin-bottom: clamp(1.5rem, 3vw, 2.5rem); }
+.page-cta .btn { background: var(--paper-pure); color: var(--ink); }
+
+/* ============================================================
+   CONTACT PAGE — form
+   ============================================================ */
+.contact-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(2rem, 4vw, 5rem); padding: clamp(2rem, 4vw, 4rem) var(--gutter) clamp(4rem, 6vw, 7rem); align-items: start; }
+@media (max-width: 820px) { .contact-layout { grid-template-columns: 1fr; } }
+.cform { display: flex; flex-direction: column; gap: clamp(1rem, 2vw, 1.4rem); }
+.cform__row { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2vw, 1.4rem); }
+@media (max-width: 520px) { .cform__row { grid-template-columns: 1fr; } }
+.cform__field { display: flex; flex-direction: column; gap: 0.5rem; }
+.cform__label { font-family: var(--display); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.cform input, .cform select, .cform textarea {
+  font: inherit; color: var(--ink); background: var(--paper-pure);
+  border: 1px solid var(--line-strong); padding: 0.85rem 1rem; width: 100%; border-radius: 0;
+  transition: border-color .3s, box-shadow .3s;
+}
+.cform input:focus, .cform select:focus, .cform textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.cform textarea { resize: vertical; }
+.cform .btn { align-self: flex-start; }
+.cform__status { font-family: var(--display); font-weight: 600; color: var(--ink-soft); }
+.cform__status.is-success { color: #2f7d4f; }
+.cform__status.is-error { color: #b3402e; }
+.cform__note { font-size: 0.82rem; color: var(--concrete-2); }
+.cform__hp { position: absolute; left: -9999px; }
+
+.contact-aside { display: flex; flex-direction: column; gap: clamp(1.2rem, 2vw, 1.8rem); border-left: 1px solid var(--line); padding-left: clamp(1.5rem, 3vw, 2.5rem); }
+@media (max-width: 820px) { .contact-aside { border-left: none; padding-left: 0; border-top: 1px solid var(--line); padding-top: 2rem; } }
+.contact-aside__label { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.72rem; color: var(--concrete-2); margin-bottom: 0.3rem; }
+.contact-aside__value { font-size: 1.05rem; }
+a.contact-aside__value { transition: color .3s; }
+a.contact-aside__value:hover { color: var(--accent); }
+
+/* ============================================================
+   ANIMATION INITIAL STATES
+   Hidden states are applied exclusively in JS via gsap.from()/set(),
+   so if JS fails (or is disabled) every element renders visible.
+   CSS only provides the clipping frame for the line-reveal.
+   ============================================================ */
+/* (intentionally empty — see src/site.js / src/home.js) */
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  * , *::before, *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+  }
+  .hero__scroll-line { animation: none; transform: scaleX(1); }
+  .stat:hover { transform: none; } /* keep the instant gold, drop the lift */
+  /* static split reveal instead of cursor lens */
+  .reveal { cursor: default; }
+  .reveal__blueprint {
+    -webkit-mask-image: linear-gradient(90deg, #000 0 50%, transparent 50%);
+            mask-image: linear-gradient(90deg, #000 0 50%, transparent 50%);
+  }
+  .reveal__hint { opacity: 0; }
+  .reveal__lens { display: none; }
+  .cursor { display: none; }
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <!-- @include head -->
+    <title data-en="Contact — Semplo Design">Контакти — Semplo Design</title>
+    <meta name="description"
+      data-en-content="Contact Semplo Design — start a project in interior design, construction or custom furniture."
+      content="Свържете се със Semplo Design — започнете проект за интериорен дизайн, строителство или мебели по поръчка." />
+    <link rel="canonical" href="https://semplodesign.com/contact/" />
+    <link rel="alternate" hreflang="bg" href="https://semplodesign.com/contact/" />
+    <link rel="alternate" hreflang="x-default" href="https://semplodesign.com/contact/" />
+    <meta property="og:url" content="https://semplodesign.com/contact/" />
+    <meta property="og:title" content="Контакти — Semplo Design" />
+    <meta property="og:description" content="Свържете се със Semplo Design — започнете проект за интериор, строителство или мебели по поръчка." />
+  </head>
+  <body data-page="contact">
+    <!-- @include nav -->
+
+    <main class="page">
+      <header class="subhead">
+        <p class="subhead__eyebrow" data-en="Contact">Контакти</p>
+        <h1 class="subhead__title reveal-line-group">
+          <span class="reveal-line" data-en="Tell us about">Разкажи ни за</span>
+          <span class="reveal-line" data-en="your space.">пространството си.</span>
+        </h1>
+        <p class="subhead__lead reveal-up" data-en="Send a few details and we’ll get back within two working days.">
+          Изпрати няколко детайла и ще се свържем с теб до два работни дни.
+        </p>
+      </header>
+
+      <div class="contact-layout">
+        <!-- form → Netlify Forms (no server). Detected at build via data-netlify;
+             submitted over AJAX in src/contact.js. Honeypot = bot-field. -->
+        <form class="cform reveal-up" aria-label="Форма за контакт"
+              name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+          <input type="hidden" name="form-name" value="contact" />
+          <p class="cform__hp" hidden aria-hidden="true">
+            <label>Don’t fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+          <div class="cform__row">
+            <label class="cform__field">
+              <span class="cform__label" data-en="Name">Име</span>
+              <input type="text" name="name" required autocomplete="name" />
+            </label>
+            <label class="cform__field">
+              <span class="cform__label" data-en="Email">Имейл</span>
+              <input type="email" name="email" required autocomplete="email" />
+            </label>
+          </div>
+
+          <label class="cform__field">
+            <span class="cform__label" data-en="Project type">Тип проект</span>
+            <!-- options mirror src/data.js → projectTypes -->
+            <select name="projectType" required>
+              <option value="" data-en="Choose…">Изберете…</option>
+              <option value="residential" data-en="Residential interior">Жилищен интериор</option>
+              <option value="commercial" data-en="Commercial interior">Бизнес интериор</option>
+              <option value="horeca" data-en="Horeca">Хорека</option>
+              <option value="construction" data-en="Construction">Строителство</option>
+              <option value="furniture" data-en="Custom furniture">Мебели по поръчка</option>
+              <option value="other" data-en="Other">Друго</option>
+            </select>
+          </label>
+
+          <label class="cform__field">
+            <span class="cform__label" data-en="Message">Съобщение</span>
+            <textarea name="message" rows="6" required></textarea>
+          </label>
+
+          <button type="submit" class="btn" data-cursor data-en="Send message">Изпрати съобщение</button>
+          <p class="cform__status" role="status" aria-live="polite" hidden></p>
+          <p class="cform__note" data-en="We’ll reply within two working days. Your details are sent securely and never shared.">
+            Ще отговорим до два работни дни. Данните се изпращат сигурно и не се споделят.
+          </p>
+        </form>
+
+        <!-- direct details (placeholders — see src/data.js → contact) -->
+        <aside class="contact-aside reveal-up">
+          <div class="contact-aside__block">
+            <p class="contact-aside__label" data-en="Email">Имейл</p>
+            <a href="mailto:studio@semplo.design" class="contact-aside__value" data-cursor>studio@semplo.design</a>
+          </div>
+          <div class="contact-aside__block">
+            <p class="contact-aside__label" data-en="Phone">Телефон</p>
+            <a href="tel:+35920000000" class="contact-aside__value" data-cursor>+359 2 000 0000</a>
+          </div>
+          <div class="contact-aside__block">
+            <p class="contact-aside__label" data-en="Studio">Студио</p>
+            <p class="contact-aside__value" data-en="ul. Han Krum 12, Sofia, Bulgaria">ул. Хан Крум 12, София, България</p>
+          </div>
+          <div class="contact-aside__block">
+            <p class="contact-aside__label" data-en="Hours">Работно време</p>
+            <p class="contact-aside__value" data-en="Mon–Fri · 9:00–18:00">Пон–Пет · 9:00–18:00</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- @include footer -->
+    <script type="module" src="/src/contact.js"></script>
+  </body>
+</html>
