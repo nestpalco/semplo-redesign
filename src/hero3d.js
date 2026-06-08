@@ -121,7 +121,7 @@ export function initHero3d({ gsap, ScrollTrigger, reduceMotion, lite, container 
   const SAGE = new Color('#7e8a68'), TERRA = new Color('#a8674a'), CERAMIC = new Color('#e8e3d8')
   const W = () => container.clientWidth, H = () => container.clientHeight
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 2 : 1.75))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 1.75)) // mobile capped lower for fill-rate
   renderer.setSize(W(), H(), false)
   renderer.setClearColor(col.void, 1)
   renderer.toneMapping = ACESFilmicToneMapping
@@ -358,7 +358,7 @@ export function initHero3d({ gsap, ScrollTrigger, reduceMotion, lite, container 
   const markDirty = () => { needsRender = true }
   function renderOnce() { camera.lookAt(target); renderer.render(scene, camera); needsRender = false }
   function tick() {
-    if (!reduceMotion) {
+    if (!reduceMotion && !lite) { // idle float + motes: desktop only (mobile motion comes from the autoplay timeline)
       const t = performance.now() * 0.001
       for (const p of pieces) { p.inner.position.y = Math.sin(t * p.speed + p.phase) * p.amp; p.inner.rotation.z = Math.sin(t * p.speed * 0.7 + p.phase) * p.rot }
       needsRender = true
@@ -397,23 +397,23 @@ export function initHero3d({ gsap, ScrollTrigger, reduceMotion, lite, container 
     shadows.forEach((s) => { s.mesh.material.opacity = s.target * (1 + 0.28 * k) }); needsRender = true
   }
 
-  // ===================== MODE WIRING =====================
-  const desktopAssembly = !reduceMotion && !lite
-  loadEnv() // lazy HDRI (desktop + reduced); mobile uses baked ambient
+  // snap the whole room to its finished, lit state (static frame)
+  function setFinishedRoom({ hideEdges = true } = {}) {
+    pieces.forEach(setMaterialized)
+    if (hideEdges) pieces.forEach((p) => p.edgeSegs.forEach((seg) => { seg.visible = false }))
+    setColored(); setStyled()
+    shadows.forEach((s) => { s.mesh.material.opacity = s.target })
+    if (planMat) planMat.opacity = PLAN_MIN
+    applyRoomLight(1)
+  }
 
-  if (desktopAssembly) {
-    makeMotes(); updateCamera(0)
-    const hero = container.closest('.hero') || container
-    const tl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      scrollTrigger: { trigger: hero, start: 'top top', end: '+=' + PIN_PCT + '%', pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: markDirty },
-    })
+  /* Add the full six-phase assembly to a timeline. Identical tweens for the
+     desktop scrub and the mobile autoplay; only the headline-fade is desktop-
+     only (mobile keeps the headline visible — it never owns the scroll). */
+  function buildAssembly(tl, { mobile = false } = {}) {
     const camProxy = { t: 0 }
     tl.to(camProxy, { t: 1, duration: PB.assembleEnd, ease: 'power2.inOut', onUpdate: () => updateCamera(camProxy.t) }, 0)
-    tl.to('.hero__eyebrow, .hero__title, .hero__foot, .hero__scroll', { opacity: 0.15, y: -26, duration: 0.4, ease: 'power1.out' }, 0)
-
-    // blueprint plan: clearly there in the empty space, recedes as the room
-    // fills so it never competes with the furniture (object replaces drawing)
+    if (!mobile) tl.to('.hero__eyebrow, .hero__title, .hero__foot, .hero__scroll', { opacity: 0.15, y: -26, duration: 0.4, ease: 'power1.out' }, 0)
     if (planMat) tl.fromTo(planMat, { opacity: PLAN_MAX }, { opacity: PLAN_MIN, duration: PB.assembleEnd, ease: 'power1.in', onUpdate: markDirty }, 0)
 
     // PHASE 1 — ASSEMBLE (wireframe → greige volumes)
@@ -444,7 +444,7 @@ export function initHero3d({ gsap, ScrollTrigger, reduceMotion, lite, container 
       tl.to(k, { v: 1, duration: propDur, ease: 'power3.out', onUpdate: () => { const t = k.v; pr.group.position.y = pr.baseY + pr.drop * (1 - t); for (const { m, o } of pr.mats) m.opacity = o * t; needsRender = true } }, PB.colorEnd + i * propStep)
     })
 
-    // PHASE 4 — LIGHT (pendant on, scene warms, motes)
+    // PHASE 4 — LIGHT (pendant on, scene warms, motes if present)
     const light = { k: 0 }
     tl.to(light, { k: 1, duration: PB.lightEnd - PB.styleEnd, ease: 'power2.out', onUpdate: () => applyRoomLight(light.k) }, PB.styleEnd)
     if (motes) tl.fromTo(motes.material, { opacity: 0 }, { opacity: 0.6, duration: PB.lightEnd - PB.styleEnd, ease: 'power2.out' }, PB.styleEnd)
@@ -452,20 +452,89 @@ export function initHero3d({ gsap, ScrollTrigger, reduceMotion, lite, container 
     // PHASE 5 — HOLD (gentle push-in)
     const camPush = { p: 0 }
     tl.to(camPush, { p: 1, duration: 1 - PB.lightEnd, ease: 'sine.inOut', onUpdate: () => updateCameraHold(camPush.p) }, PB.lightEnd)
+    return tl
+  }
 
+  // crude low-end gate (static signals only — the runtime FPS probe catches the rest)
+  function isLowEnd() {
+    const cores = navigator.hardwareConcurrency || 8
+    const mem = navigator.deviceMemory // undefined on iOS Safari
+    return cores <= 3 || (mem !== undefined && mem <= 2)
+  }
+  const AUTOPLAY_SEC = 3.6
+
+  // ===================== MODE WIRING =====================
+  const desktopAssembly = !reduceMotion && !lite
+  loadEnv() // lazy HDRI (desktop + reduced); mobile uses baked ambient
+
+  // ---------- DESKTOP: scroll-pinned, scrubbed assembly (unchanged) ----------
+  if (desktopAssembly) {
+    makeMotes(); updateCamera(0)
+    const hero = container.closest('.hero') || container
+    const tl = gsap.timeline({
+      defaults: { ease: 'power3.out' },
+      scrollTrigger: { trigger: hero, start: 'top top', end: '+=' + PIN_PCT + '%', pin: true, scrub: 1, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: markDirty },
+    })
+    buildAssembly(tl, { mobile: false })
     if (window.__hero3d) window.__hero3d.tl = tl
     start()
     return { ok: true }
   }
 
-  // ---------- fallbacks: finished, lit, stylized room ----------
-  pieces.forEach(setMaterialized)
-  pieces.forEach((p) => p.edgeSegs.forEach((seg) => { seg.visible = false }))
-  setColored(); setStyled()
-  shadows.forEach((s) => { s.mesh.material.opacity = s.target })
-  if (planMat) planMat.opacity = PLAN_MIN // faint plan under the finished room (desktop reduced-motion; lite has none)
-  applyRoomLight(1)
-  if (reduceMotion) { renderOnce(); return { ok: true } }
-  start()
+  // ---------- MOBILE: auto-played assembly, never scroll-driven ----------
+  // Touch + motion-OK + not obviously weak → run the assembly ONCE on its own
+  // timeline. No pin, no scrub: the user scrolls natively the whole time. The
+  // headline shows instantly; this fades in after a quick FPS probe.
+  if (lite && !reduceMotion && !isLowEnd()) {
+    const tl = gsap.timeline({ paused: true, onUpdate: markDirty })
+    buildAssembly(tl, { mobile: true })
+    tl.timeScale(tl.duration() / AUTOPLAY_SEC) // normalise playback to ~AUTOPLAY_SEC seconds
+
+    const snapFinished = () => { tl.progress(1); pieces.forEach((p) => p.edgeSegs.forEach((seg) => { seg.visible = false })); needsRender = true }
+
+    // --- runtime FPS gate: probe the FINISHED (heaviest) scene with the canvas
+    //     faded out; if it can't hold ~30fps, reveal the static room instead of
+    //     risking a janky autoplay. "A stutter is worse than static." ----------
+    tl.progress(1)                                // render the finished frame to measure
+    canvas.style.opacity = '0'
+    const probe = { skip: 6, n: 0, sum: 0 }
+    function probeTick(_t, dt) {
+      renderOnce()
+      if (probe.skip > 0) { probe.skip--; return }
+      probe.sum += dt; probe.n++
+      if (probe.n < 18) return
+      gsap.ticker.remove(probeTick)
+      const avgMs = probe.sum / probe.n
+      canvas.style.transition = 'opacity .45s ease'
+
+      if (avgMs > 33) { // < ~30fps → keep the static finished room
+        pieces.forEach((p) => p.edgeSegs.forEach((seg) => { seg.visible = false }))
+        canvas.style.opacity = '1'; needsRender = true; renderOnce()
+        console.info('[hero3d] mobile FPS probe %sms avg → static room', avgMs.toFixed(1))
+        return
+      }
+
+      // healthy → reset to the empty start (proxies reset on the backward scrub;
+      // updateCamera(0) afterwards wins the camera back to the airy start frame)
+      tl.progress(0); updateCamera(0)
+      canvas.style.opacity = '1'; needsRender = true
+      tl.eventCallback('onComplete', () => { stop(); needsRender = true; renderOnce() })
+
+      let played = false
+      const io = new IntersectionObserver((es) => {
+        const visible = es.some((e) => e.isIntersecting)
+        if (visible) { start(); if (!played) { played = true; tl.play() } }
+        else { if (tl.progress() < 1) snapFinished(); stop() } // scrolled away → finish in place, stop rendering
+      }, { threshold: 0.01 })
+      io.observe(container)
+    }
+    gsap.ticker.add(probeTick)
+    if (window.__hero3d) window.__hero3d.tl = tl
+    return { ok: true }
+  }
+
+  // ---------- STATIC: reduced-motion / low-end / no-WebGL fallback ----------
+  setFinishedRoom({ hideEdges: true })
+  renderOnce()
   return { ok: true }
 }
