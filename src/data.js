@@ -221,10 +221,10 @@ export const stats = [
    CONTACT  ⚠️ PLACEHOLDER — confirm with studio
    ============================================================ */
 export const contact = {
-  email: 'studio@semplo.design', // TODO: real data — studio email
+  email: 'semplo.design@gmail.com',
   phone: {
-    display: '+359 2 000 0000',  // TODO: real data — public phone
-    href: '+35920000000',        // TODO: real data — digits only for tel:
+    display: '+359 894 880 088',
+    href: '+359894880088', // digits only for tel:
   },
   address: {
     bg: 'ул. Хан Крум 12, София', // TODO: real data — studio address
@@ -255,8 +255,8 @@ export const projectTypes = [
        ▢ team size .................. (placeholder 9)
 
    ▢ CONTACT  (this file → `contact`)
-       ▢ studio email ............... (placeholder studio@semplo.design)
-       ▢ public phone — display + href digits (placeholder +359 2 000 0000)
+       ✔ studio email ............... semplo.design@gmail.com
+       ✔ public phone ............... +359 894 880 088
        ▢ street address (BG + EN) ... (placeholder ul. Han Krum 12)
 
    ▢ PROJECTS — PER PROJECT  (this file → `projects[]`)
